@@ -1,4 +1,5 @@
 #include "stack.h"
+#include <stddef.h>
 
 /* 栈与递归。在此实现接口，可添加 static 辅助函数。-2 表示尚未完成。 */
 
@@ -27,6 +28,46 @@ int stair_ways_fast(int n) {
 
 /* 11 未了的心愿。先完成当前任务，再接取一组新嘱托。 */
 int update_tasks(TaskStack *s, int done, const int next[], int n) {
-    /* TODO 成功返回当前任务编号，空栈返回 0，失败时保持原状。 */
-    return -2;
+    if (s == NULL || s->size < 0 || s->size > TASK_CAP) {
+        return -1;
+    }
+    if (n < 0 || n > TASK_CAP || (n > 0 && next == NULL)) {
+        return -1;
+    }
+    if (done < 0 || done > TASK_MAX_ID) {
+        return -1;
+    }
+    if (done != 0 && (s->size == 0 || s->data[s->size - 1] != done)) {
+        return -1;
+    }
+
+    int new_size = s->size - (done != 0 ? 1 : 0) + n;
+    if (new_size > TASK_CAP) {
+        return -1;
+    }
+
+    unsigned char seen[TASK_MAX_ID + 1] = {0};
+    for (int i = 0; i < s->size; ++i) {
+        int id = s->data[i];
+        if (id < 1 || id > TASK_MAX_ID || seen[id]) {
+            return -1;
+        }
+        seen[id] = 1;
+    }
+    for (int i = 0; i < n; ++i) {
+        int id = next[i];
+        if (id < 1 || id > TASK_MAX_ID || seen[id]) {
+            return -1;
+        }
+        seen[id] = 1;
+    }
+
+    if (done != 0) {
+        s->size--;
+    }
+    for (int i = n - 1; i >= 0; --i) {
+        s->data[s->size++] = next[i];
+    }
+
+    return (s->size > 0) ? s->data[s->size - 1] : 0;
 }

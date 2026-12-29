@@ -18,5 +18,13 @@ void shuffle(int arr[], int n) {
 
 /* 13 谁在前面 */
 int draw_order(const int y[], int n, int order[]) {
-    return -2;
+    for (int i = 0; i < n; ++i) {
+        int j = i;
+        while (j > 0 && y[order[j - 1]] > y[i]) {
+            order[j] = order[j - 1];
+            --j;
+        }
+        order[j] = i;
+    }
+    return n;
 }

@@ -96,11 +96,75 @@ int bag_consume(BagNode *head, int itemId, int quantity) {
 
 /* 10 保存游戏进度。复制人物状态和整条行囊链表，失败时保留原存档。 */
 int save_game(SaveSlot *slot, const GameState *current) {
-    /* TODO 在这里实现独立存档。 */
-    return -2;
+    if (slot == NULL || current == NULL) {
+        return 0;
+    }
+
+    BagNode *new_head = NULL;
+    BagNode *new_tail = NULL;
+    for (const BagNode *src = current->bag.next; src != NULL; src = src->next) {
+        BagNode *copy = (BagNode *)malloc(sizeof(BagNode));
+        if (copy == NULL) {
+            while (new_head != NULL) {
+                BagNode *next = new_head->next;
+                free(new_head);
+                new_head = next;
+            }
+            return 0;
+        }
+        copy->itemId = src->itemId;
+        copy->quantity = src->quantity;
+        copy->next = NULL;
+        if (new_head == NULL) {
+            new_head = copy;
+        } else {
+            new_tail->next = copy;
+        }
+        new_tail = copy;
+    }
+
+    if (slot->used) {
+        BagNode *old = slot->state.bag.next;
+        while (old != NULL) {
+            BagNode *next = old->next;
+            free(old);
+            old = next;
+        }
+    }
+
+    slot->state = *current;
+    slot->state.bag.next = new_head;
+    slot->used = 1;
+    return 1;
 }
 
 /* 14 并肩作战 */
 int merge_cues(Cue pool[], int action, int sound) {
-    return -2;
+    int head = -1;
+    int tail = -1;
+
+    while (action != -1 && sound != -1) {
+        int pick;
+        if (pool[action].tick <= pool[sound].tick) {
+            pick = action;
+            action = pool[action].next;
+        } else {
+            pick = sound;
+            sound = pool[sound].next;
+        }
+        if (head == -1) {
+            head = pick;
+        } else {
+            pool[tail].next = pick;
+        }
+        tail = pick;
+    }
+
+    int rest = (action != -1) ? action : sound;
+    if (head == -1) {
+        head = rest;
+    } else {
+        pool[tail].next = rest;
+    }
+    return head;
 }

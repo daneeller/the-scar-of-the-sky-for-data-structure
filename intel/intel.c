@@ -6,18 +6,60 @@
    只写下面三个函数。结点创建、初始化和释放见 intel.h。 */
 
 unsigned hash(const char *key) {
-    /* TODO 从 0 开始，按 UTF-8 无符号字节逐步乘 31、加字节、模 TABLE_SIZE。 */
-    return 0;
+    unsigned h = 0;
+    for (const unsigned char *p = (const unsigned char *)key; *p != '\0'; ++p) {
+        h = (31u * h + *p) % TABLE_SIZE;
+    }
+    return h;
 }
 
 int insert(HashTable *table, const char *key, int id) {
-    /* TODO 同桶不同词要头插，同词不同号要尾插，同词同号不重复。
-       使用 new_keyword 和 new_report，确认分配成功后再修改原表。
-       新增返回 1，重复返回 0，分配失败返回 -1。 */
-    return -1;
+    unsigned bucket = hash(key);
+    Keyword *k = table->buckets[bucket];
+    while (k != NULL) {
+        if (strcmp(k->key, key) == 0) {
+            IntelNode *tail = NULL;
+            for (IntelNode *r = k->reports; r != NULL; r = r->next) {
+                if (r->id == id) {
+                    return 0;
+                }
+                tail = r;
+            }
+            IntelNode *node = new_report(id);
+            if (node == NULL) {
+                return -1;
+            }
+            if (tail == NULL) {
+                k->reports = node;
+            } else {
+                tail->next = node;
+            }
+            return 1;
+        }
+        k = k->next;
+    }
+
+    Keyword *nk = new_keyword(key);
+    if (nk == NULL) {
+        return -1;
+    }
+    IntelNode *node = new_report(id);
+    if (node == NULL) {
+        free(nk);
+        return -1;
+    }
+    nk->reports = node;
+    nk->next = table->buckets[bucket];
+    table->buckets[bucket] = nk;
+    return 1;
 }
 
 const IntelNode *search(const HashTable *table, const char *key) {
-    /* TODO 只沿目标桶的关键词链查找。命中时返回原编号链，未命中返回 NULL。 */
+    unsigned bucket = hash(key);
+    for (const Keyword *k = table->buckets[bucket]; k != NULL; k = k->next) {
+        if (strcmp(k->key, key) == 0) {
+            return k->reports;
+        }
+    }
     return NULL;
 }
